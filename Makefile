@@ -42,10 +42,18 @@ build: check-deps $(GO_SOURCES) go.mod go.sum
 	go build $(PIE_FLAGS) -ldflags "-X main.version=$(VERSION)" -o headscale ./cmd/headscale
 
 # Test targets
+# hscontrol/servertest is excluded here, matching the nix flake's gotest/gorace
+# checks (flake.nix): it is slow (10s+ convergence, race/stress/HA property
+# tests) and runs in its own CI workflow (servertest.yml) instead. Run it
+# directly with: go test ./hscontrol/servertest/...
+# -race is off: with it, cmd/headscale/cli alone grows past 6 GB and gets
+# OOM-killed. CI still checks for races (the gorace check in flake.nix).
+# -p=2 limits how many packages run at once: cmd/headscale/cli needs over
+# 4 GB even without -race.
 .PHONY: test
 test: check-deps $(GO_SOURCES) go.mod go.sum
 	@echo "Running Go tests..."
-	CGO_ENABLED=1 go test -race ./...
+	go test -p=2 $(shell go list ./... | grep -v '/hscontrol/servertest$$')
 
 
 # Formatting targets
