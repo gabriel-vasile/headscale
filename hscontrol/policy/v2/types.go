@@ -1352,8 +1352,10 @@ func isWildcard(str string) bool {
 	return str == "*"
 }
 
+// isUser reports whether str is a user. A group's name may contain an @ too,
+// as groups synced from a directory are named group:name@domain.
 func isUser(str string) bool {
-	return strings.Contains(str, "@")
+	return strings.Contains(str, "@") && !isGroup(str)
 }
 
 func isGroup(str string) bool {
